@@ -135,16 +135,28 @@ Our own earlier attempts:
 
 ## What's built
 
-- `tools/gate.py` (gap 1 and 3): runs an edit and keeps it only if every
-  change is inside the note's allowed list. It records and compares every
-  object's shape and position, materials (node values and links),
-  modifiers, animation keys, lights, camera and scene settings. A scene
-  saved, closed and reopened compares as unchanged. Demo:
-  `examples/demo.sh`, real output in Nalana 2.0.0:
+- `tools/dailies.py` (the loop): a note goes in and Claude edits the scene.
+  Before editing it must declare which parts it will touch. A second model
+  call, which never sees the editor's reasoning, checks that the declared
+  scope is the smallest that answers the note. The gate then runs the edit,
+  and a rejection goes back to the editor with the exact reason, up to 3
+  tries. If the agent declines because the note needs locked work, the loop
+  stops and hands it to the director instead of retrying. Every attempt's
+  plan, script, report and renders are saved, one ledger line per try.
+- `tools/gate.py` (gap 1 and 3): runs one edit and keeps it only if every
+  change is inside the declared parts and nothing locked moved. It records
+  every object's shape and position, materials (node values and links),
+  modifiers, animation keys, lights, camera, world, color management,
+  render settings and compositor. A scene saved, closed and reopened
+  compares as unchanged. Before running a model-written script it reads it
+  and refuses imports beyond bpy, bmesh, math and mathutils, file and
+  process access, and dunder tricks. That isn't a sandbox; run Nalana inside
+  one for untrusted notes. Hand-made tests in Nalana 2.0.0:
 
   ```
   clean edit   changed: objects/Hero_Head/mesh                    -> kept
   sloppy edit  changed: + objects/Key/light, materials/HeroCloth  -> thrown out
+  world drift  changed: + scene/color, worlds/World               -> thrown out
   ```
 
 - `tools/cadence.py` (gap 2): measures a reference style with code instead
@@ -155,16 +167,43 @@ Our own earlier attempts:
   shots we checked by eye. Its first version failed on slow pans, which the
   test clips caught.
 
+## First real run
+
+Five notes, Claude (Sonnet 5.5) writing every edit, same test scene, the
+Elder locked as approved. Left is before, right is after:
+
+![four accepted edits, before and after](examples/real_runs.png)
+
+- "give the hero a real jaw": declared `Hero_Head` only, changed only its
+  mesh, kept. It passed every check and the jaw is a lumpy blob, which is
+  the point of the "taste" tier: staying in bounds doesn't make it good.
+- "make the hero's face read better": added one new fill light aimed at her
+  face, declared as such, kept. Barely visible in the render.
+- "stand a step closer to the elder": moved head and robe together, kept.
+- "late dusk, warmer and dimmer": changed only the two lights, kept.
+- "the elder looks too pale": the agent declined because her skin is locked
+  and said the director has to unlock it. Correct.
+
+What the run taught us:
+
+- With the scope declared up front, the agent didn't drift on any of these
+  five. So far the value came from making it declare, not from catching it.
+  Five easy notes on a toy scene prove little; the real test is many notes on
+  real scenes, with and without the declare step ([EXPERIMENTS.md](EXPERIMENTS.md)).
+- Our first picture check was wrong. It required changed pixels to stay on
+  the allowed objects, and it threw out 3 correct edits: a moved character
+  leaves a gap and moves its shadow, a lighting note changes every pixel, and
+  a material edit had no screen area. It's now a warning only. The things it
+  was meant to catch (world, exposure, compositor) are in the scene record,
+  where they're exact.
+
 ## Not shown yet
 
-- The demo's two edits are scripts we wrote to copy the drift we saw in AI
-  image work. We haven't measured how often Nalana's agent drifts.
-- A person writes the allowed list today. The agent should write it from
-  the note before editing, and that step can fail on its own.
-- Not checked yet: shape keys, rigs, UVs, world and compositor settings,
-  and the rendered pixels.
-- Whether any of this beats a well-written prompt. That's the experiment
-  below.
+- How often Nalana's own agent drifts, on real notes and real scenes.
+- Whether declaring scope plus the checks beats a strong prompt alone.
+- Not checked yet: shape keys, rigs, UVs, image textures on disk.
+- Whether "explore options first" can be checked from meshes (silhouette and
+  proportion spread), planned under step 4 below.
 
 ## Next, by process step
 

@@ -99,6 +99,29 @@ def snapshot():
     snap["scene/frames"] = [sc.frame_start, sc.frame_end, sc.render.fps]
     snap["scene/camera"] = sc.camera.name if sc.camera else None
     snap["scene/world"] = sc.world.name if sc.world else None
+    # Things that change every pixel without touching any object.
+    vs = sc.view_settings
+    snap["scene/color"] = [vs.view_transform, vs.look, _r(vs.exposure), _r(vs.gamma)]
+    snap["scene/render"] = _h([sc.render.engine, sc.render.resolution_x,
+                               sc.render.resolution_y, sc.render.film_transparent])
+    if sc.world:
+        w = sc.world
+        if w.use_nodes and w.node_tree:
+            vals = []
+            for n in w.node_tree.nodes:
+                for i in n.inputs:
+                    dv = getattr(i, "default_value", None)
+                    try:
+                        vals.append([n.name, i.identifier, _r(dv)])
+                    except (TypeError, ValueError):
+                        vals.append([n.name, i.identifier, str(getattr(dv, "name", dv))])
+            snap[f"worlds/{w.name}"] = _h(sorted(vals))
+        else:
+            snap[f"worlds/{w.name}"] = _h(_r(w.color))
+    comp = getattr(sc, "compositing_node_group", None) or getattr(sc, "node_tree", None)
+    if comp is not None:
+        snap["scene/compositor"] = _h(sorted(
+            [n.name, n.bl_idname, n.mute] for n in comp.nodes))
     return snap
 
 

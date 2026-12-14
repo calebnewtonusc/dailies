@@ -2,3 +2,4 @@ ref/
 *.mkv
 *.mp4
 __pycache__/
+runs/
