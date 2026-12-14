@@ -79,9 +79,14 @@ def nalana(scene, *gate_args, write_dir=None):
     sandbox (tools/sandbox.sb): no network, writes only to write_dir and
     temp space. Model-written edits always run this way."""
     cmd = [NALANA, "-b", scene, "--python", os.path.join(HERE, "gate.py"), "--", *gate_args]
-    if write_dir and sys.platform == "darwin":
-        cmd = ["sandbox-exec", "-f", os.path.join(HERE, "sandbox.sb"),
-               "-D", f"ATTEMPT_DIR={os.path.realpath(write_dir)}", *cmd]
+    if write_dir:
+        if sys.platform == "darwin" and shutil.which("sandbox-exec"):
+            cmd = ["sandbox-exec", "-f", os.path.join(HERE, "sandbox.sb"),
+                   "-D", f"ATTEMPT_DIR={os.path.realpath(write_dir)}", *cmd]
+        elif os.environ.get("DAILIES_UNSAFE_NO_SANDBOX") != "1":
+            # Fail closed: model-written code never runs unsandboxed by default.
+            raise RuntimeError("no sandbox on this platform (macOS sandbox-exec only); "
+                               "set DAILIES_UNSAFE_NO_SANDBOX=1 to run anyway")
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
     return r.returncode, r.stdout + r.stderr
 

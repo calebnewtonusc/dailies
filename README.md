@@ -155,8 +155,12 @@ Our own earlier attempts:
   render settings and compositor. A scene saved, closed and reopened
   compares as unchanged. Before running a model-written script it reads it
   and refuses imports beyond bpy, bmesh, math and mathutils, file and
-  process access, and dunder tricks. That isn't a sandbox; run Nalana inside
-  one for untrusted notes. Hand-made tests in Nalana 2.0.0:
+  process access, aliasing and private attributes. That check is a speed
+  bump. The real boundary is the macOS sandbox (`tools/sandbox.sb`) every
+  model-written edit runs in: no network, and writes only to its own attempt
+  folder and temp space (tested: a write to the home folder and a web
+  request both fail). With no sandbox available the loop refuses to run.
+  Hand-made tests in Nalana 2.0.0:
 
   ```
   clean edit   changed: objects/Hero_Head/mesh                    -> kept
