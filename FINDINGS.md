@@ -122,7 +122,9 @@ falling back to the threshold; a synthetic camera stepped on twos was added
 to the tests (8 of 8 pass). Rechecked by hand: shot 5 twos, shot 24 twos,
 shot 8 still, all matching the printed shifts. Shot 16 (15.6 s, several
 moves) reads twos for the whole shot; its opening is jitter, its later moves
-unchecked, so per-shot verdicts hide changes inside long shots.
+unchecked, so per-shot verdicts hide changes inside long shots. Final counts
+on all 106: figure twos 48, ones 44, static 7, fours+ 5, too short 2; camera
+still 36, twos 35, ones 32, threes 1.
 
 ## Tool 2: scenediff.py (built and checked today)
 
