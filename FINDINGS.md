@@ -131,7 +131,7 @@ still 36, twos 35, ones 32, threes 1.
 Snapshots objects (transform, mesh, materials, modifiers, animation keys,
 camera, light), materials (node values and links) and scene settings, then
 diffs two snapshots against `--allow` globs. Tested in headless Nalana 2.0.0:
-moving one vertex of `Naomi_Head` reports only `objects/Naomi_Head/mesh` and
+moving one vertex of `Hero_Head` reports only `objects/Hero_Head/mesh` and
 passes; a light energy change plus a robe colour change reports
 `objects/Key/light` and `materials/RobeCloth` outside the allowed set and
 exits 1. Snapshots are stable across sessions: the scene saved in one

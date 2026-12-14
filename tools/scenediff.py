@@ -3,7 +3,7 @@
 Inside Blender (Nalana is Blender 5.1, so this runs there too):
     Nalana -b scene.blend --python tools/scenediff.py -- snap OUT.json
 Anywhere:
-    python3 tools/scenediff.py diff BEFORE.json AFTER.json --allow 'objects/Naomi_Head*' 'materials/NaomiSkin*'
+    python3 tools/scenediff.py diff BEFORE.json AFTER.json --allow 'objects/Hero_Head*' 'materials/HeroSkin*'
 
 The diff lists every changed path and fails (exit 1) if any change falls
 outside the --allow globs. That is the check a "fix the face only" note

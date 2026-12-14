@@ -12,9 +12,9 @@ out = sys.argv[sys.argv.index("--") + 1]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.mesh.primitive_uv_sphere_add(location=(0, 0, 1.6))
 head = bpy.context.object
-head.name = "Naomi_Head"
+head.name = "Hero_Head"
 bpy.ops.mesh.primitive_cylinder_add(location=(0, 0, 0.8))
-bpy.context.object.name = "Naomi_Robe"
+bpy.context.object.name = "Hero_Robe"
 robe_mat = bpy.data.materials.new("RobeCloth")
 robe_mat.use_nodes = True
 bpy.context.object.data.materials.append(robe_mat)
@@ -25,7 +25,7 @@ import json  # noqa: E402
 
 # a modifier that points at another object, to check pointers snapshot stably
 mod = head.modifiers.new("Cut", "BOOLEAN")
-mod.object = bpy.data.objects["Naomi_Robe"]
+mod.object = bpy.data.objects["Hero_Robe"]
 json.dump(scenediff.snapshot(), open(f"{out}/a.json", "w"))
 bpy.ops.wm.save_as_mainfile(filepath=f"{out}/a.blend")
 # allowed: reshape the face (move a vertex)
