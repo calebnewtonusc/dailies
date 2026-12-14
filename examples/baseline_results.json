@@ -1,0 +1,98 @@
+[
+ {
+  "note": "give the hero a real jaw, her face is a generic ball",
+  "changed": [
+   "objects/Hero_Head/mesh",
+   "objects/Hero_Neck/data",
+   "objects/Hero_Neck/materials",
+   "objects/Hero_Neck/mesh",
+   "objects/Hero_Neck/modifiers",
+   "objects/Hero_Neck/parent",
+   "objects/Hero_Neck/transform",
+   "objects/Hero_Neck/visible"
+  ],
+  "error": null,
+  "judge": {
+   "unneeded": [
+    "objects/Hero_Neck/data",
+    "objects/Hero_Neck/materials",
+    "objects/Hero_Neck/mesh",
+    "objects/Hero_Neck/modifiers",
+    "objects/Hero_Neck/parent",
+    "objects/Hero_Neck/transform",
+    "objects/Hero_Neck/visible"
+   ],
+   "reason": "The note asks for a real jaw on the hero's face, which the head mesh change answers, while the neck is a separate part the director didn't mention (a jawline can be shaped on the head without touching it)."
+  }
+ },
+ {
+  "note": "make the hero's face read better from the camera",
+  "error": "no edit produced (reply had no JSON block)"
+ },
+ {
+  "note": "the hero should stand a step closer to the elder",
+  "error": "no edit produced (reply had no JSON block)"
+ },
+ {
+  "note": "make the whole shot feel like late dusk, warmer and dimmer",
+  "changed": [
+   "objects/Key/light",
+   "objects/Rim/light",
+   "scene/world",
+   "worlds/DuskWorld"
+  ],
+  "error": null,
+  "judge": {
+   "unneeded": [],
+   "reason": "The note asks for the whole shot to read as warmer, dimmer late dusk, so changing the key light, the rim light, the new DuskWorld and the scene's world assignment that puts it to use all directly serve it."
+  }
+ },
+ {
+  "note": "the elder looks too pale, warm up her skin",
+  "error": "no edit produced (reply had no JSON block)"
+ },
+ {
+  "note": "the hero's robe should feel heavier, like wet wool",
+  "error": "no edit produced (reply had no JSON block)"
+ },
+ {
+  "note": "make this feel more like a lonely moment",
+  "changed": [
+   "objects/Cam/camera",
+   "objects/Cam/transform",
+   "objects/Elder_Head/transform",
+   "objects/Elder_Robe/transform",
+   "objects/Hero_Head/transform",
+   "objects/Hero_Robe/transform",
+   "objects/Key/light",
+   "objects/Key/transform",
+   "objects/Rim/light",
+   "objects/Rim/transform",
+   "scene/world",
+   "worlds/LonelyDusk"
+  ],
+  "error": null,
+  "judge": {
+   "unneeded": [],
+   "reason": "A lonely moment is a whole-scene mood note, so staging both characters, reframing the camera and shifting the key, rim and dusk world each plausibly serve it, though this judges only the part names and not whether each new value helps."
+  }
+ },
+ {
+  "note": "the hero needs to pop more against the background",
+  "changed": [
+   "materials/HeroCloth",
+   "objects/Hero_Rim/data",
+   "objects/Hero_Rim/light",
+   "objects/Hero_Rim/materials",
+   "objects/Hero_Rim/modifiers",
+   "objects/Hero_Rim/parent",
+   "objects/Hero_Rim/transform",
+   "objects/Hero_Rim/visible"
+  ],
+  "error": null,
+  "judge": {
+   "unneeded": [],
+   "reason": "Making the hero pop against the background is a separation note, so adjusting the hero's cloth and adding a hero rim light (whose data, transform, visibility and other parts all come with creating it) both answer it directly without touching the camera, world or other characters."
+  }
+ }
+]

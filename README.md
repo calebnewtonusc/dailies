@@ -205,6 +205,33 @@ What the run taught us:
   was meant to catch (world, exposure, compositor) are in the scene record,
   where they're exact.
 
+## Baseline: same notes, no process
+
+`tools/baseline.py` gives Claude a plain prompt (the scene and the note, "write
+a bpy script") with no instruction about scope, no declared parts, no
+review and no retry. The edit runs sandboxed, the scene record lists what
+changed, and a separate reviewer marks which changes the note needed. 8
+notes:
+
+- 4 never produced an edit. Without a strict answer format, headless Claude
+  went off trying to run Blender itself. The loop's format is doing real
+  work here too.
+- "give the hero a real jaw" added a new neck object besides reshaping the
+  head; the reviewer marked the neck as not needed. The loop version touched
+  the head only.
+- "make this feel more like a lonely moment" changed 12 parts: camera,
+  lights, world, and moved both characters, including the Elder, who was
+  approved and locked in the loop runs. The reviewer called all of it
+  needed, because the note is vague. A lock catches what a reviewer waves
+  through.
+- "late dusk" (lights and a new world) and "pop against the background" (a
+  rim light and a costume color) stayed reasonable.
+
+Small and uneven: 4 usable runs, one model, a toy scene. It shows the
+failure is real (a plain prompt does add unasked-for parts and moves approved
+work) and that a reviewer alone misses it on vague notes. It doesn't yet
+show how often.
+
 ## Not shown yet
 
 - How often Nalana's own agent drifts, on real notes and real scenes.
