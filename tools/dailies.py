@@ -25,6 +25,7 @@ import datetime
 import json
 import os
 import re
+import secrets
 import shutil
 import subprocess
 import sys
@@ -76,7 +77,24 @@ def ask(prompt, model):
 def nalana(scene, *gate_args):
     r = subprocess.run([NALANA, "-b", scene, "--python", os.path.join(HERE, "gate.py"),
                         "--", *gate_args], capture_output=True, text=True, timeout=900)
-    return r.stdout + r.stderr
+    return r.returncode, r.stdout + r.stderr
+
+
+NAME_OK = re.compile(r"^[A-Za-z0-9_. -]+$")
+
+
+def scope_problems(touch, inv):
+    """Declared parts must be exact names: objects/<Name>/*, objects/<Name>
+    (new objects allowed, plain names only) or materials/<Name> that exists."""
+    mats = set(inv["materials"])
+    bad = []
+    for t in touch:
+        m = re.fullmatch(r"objects/([^/]+)(/\*)?", t) or re.fullmatch(r"materials/([^/]+)", t)
+        if not m or not NAME_OK.match(m.group(1)) or t.startswith("-"):
+            bad.append(f"not an exact part name: {t!r}")
+        elif t.startswith("materials/") and m.group(1) not in mats:
+            bad.append(f"no such material: {t!r}")
+    return bad
 
 
 def main():
@@ -92,7 +110,7 @@ def main():
     run = os.path.join(a.runs, datetime.datetime.now().strftime("%Y%m%d-%H%M%S"))
     os.makedirs(run)
     inv_path = os.path.join(run, "inventory.json")
-    nalana(a.scene, "--inventory", inv_path)
+    nalana(a.scene, "--inventory", os.path.abspath(inv_path))
     inv = json.load(open(inv_path))
     names = [f"objects/{o['name']}" for o in inv["objects"]] + \
             [f"materials/{m}" for m in inv["materials"]]
@@ -124,8 +142,10 @@ def main():
             print(f"attempt {n}: needs director:", plan["why"])
             return 2
         broad = [t for t in touch if t in BROAD]
-        if broad or not touch:
-            reasons = [f"scope too broad: {broad}" if broad else "no scope declared"]
+        bad_names = scope_problems(touch, inv)
+        if broad or bad_names or not touch:
+            reasons = ([f"scope too broad: {broad}"] if broad else []) + bad_names or \
+                      ["no scope declared"]
         else:
             review = ask(SCOPE_PROMPT.format(note=a.note, touch=touch, names=names), a.model)
             row["scope_review"] = review
@@ -135,14 +155,25 @@ def main():
             script = os.path.join(d, "edit.py")
             open(script, "w").write(plan.get("script", ""))
             out = os.path.join(d, "revised.blend")
-            gate_args = ["--edit", script, "--allow", *touch, "--out", out, "--render", d]
+            # The verdict is read from the report file and must carry a fresh
+            # random code; stdout and exit code alone could be faked by the edit.
+            nonce = secrets.token_hex(16)
+            gate_args = ["--edit", script, "--allow", *touch, "--out", out, "--render", d,
+                         "--nonce", nonce]
             if a.locks:
                 gate_args += ["--locks", a.locks]
-            log = nalana(a.scene, *gate_args)
+            code, log = nalana(a.scene, *gate_args)
             open(os.path.join(d, "nalana.log"), "w").write(log)
-            line = next((l for l in log.splitlines() if l.startswith("GATE ")), None)
-            report = json.loads(line[5:]) if line else {"verdict": "rejected",
-                                                        "reasons": ["gate did not report"]}
+            report_path = os.path.splitext(out)[0] + ".gate.json"
+            try:
+                report = json.load(open(report_path))
+            except (OSError, ValueError):
+                report = {}
+            if report.get("nonce") != nonce:
+                report = {"verdict": "rejected", "reasons": ["gate report missing or not trusted"]}
+            elif report.get("verdict") == "accepted" and (code != 0 or not os.path.exists(out)):
+                report = {"verdict": "rejected",
+                          "reasons": [f"gate said accepted but exited {code} without saving"]}
             row["gate"] = {k: report.get(k) for k in ("changed", "picture", "verdict")}
             reasons = report.get("reasons", [])
 

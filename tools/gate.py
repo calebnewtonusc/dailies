@@ -146,6 +146,27 @@ BANNED_NAMES = {"open", "exec", "eval", "compile", "__import__", "globals", "loc
                 "getattr", "setattr", "delattr", "vars", "input", "breakpoint"}
 
 
+BLOCKED_PATHS = ("bpy.ops.wm", "bpy.ops.script", "bpy.ops.text", "bpy.ops.preferences",
+                 "bpy.ops.render", "bpy.ops.image", "bpy.utils", "bpy.app",
+                 "bpy.data.texts", "bpy.data.libraries", "bpy.context.preferences")
+
+
+def _dotted(node):
+    parts = []
+    while isinstance(node, ast_mod().Attribute):
+        parts.append(node.attr)
+        node = node.value
+    if isinstance(node, ast_mod().Name):
+        parts.append(node.id)
+        return ".".join(reversed(parts))
+    return None
+
+
+def ast_mod():
+    import ast
+    return ast
+
+
 def script_problems(path):
     """Read an edit script before running it. Model-written code only gets
     scene APIs: no file, process, network or import tricks. Not a sandbox;
@@ -163,8 +184,19 @@ def script_problems(path):
             bad += [f"import {m}" for m in mods if m.split(".")[0] not in SAFE_IMPORTS]
         elif isinstance(node, ast.Name) and node.id in BANNED_NAMES:
             bad.append(f"uses {node.id}")
+        elif isinstance(node, ast.Name) and node.id.startswith("__") and node.id != "__name__":
+            bad.append(f"uses {node.id}")
         elif isinstance(node, ast.Attribute) and node.attr.startswith("__"):
             bad.append(f"touches {node.attr}")
+        elif isinstance(node, ast.Constant) and isinstance(node.value, str) \
+                and "__" in node.value and node.value != "__main__":
+            bad.append("string with a dunder name")
+        elif isinstance(node, ast.Attribute):
+            dotted = _dotted(node)
+            if dotted and dotted.startswith(BLOCKED_PATHS):
+                bad.append(f"uses {dotted}")
+            if node.attr in ("as_module", "filepath", "save_as_mainfile", "save_mainfile"):
+                bad.append(f"uses .{node.attr}")
     return sorted(set(bad))
 
 
@@ -238,7 +270,8 @@ def main():
     report = {"edit": edit, "allow": allow, "locks": locks, "changed": changed,
               "outside_allowed": outside, "locked_hit": locked, "picture": picture,
               "error": error, "verdict": "rejected" if reasons else "accepted",
-              "reasons": reasons, "warnings": warnings}
+              "reasons": reasons, "warnings": warnings,
+              "nonce": a.get("nonce", [None])[0]}
     with open(os.path.splitext(out)[0] + ".gate.json", "w") as f:
         json.dump(report, f, indent=1)
     print("GATE", json.dumps(report))
