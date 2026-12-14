@@ -32,6 +32,38 @@ gate), `inspect_timeline` and `capture_frame` (see the composite). It imports
 mov/mp4 and stills, not EXR or image sequences, so Nalana renders go out as
 ProRes. Not installed on this Mac yet.
 
+## The Lemma experiment, from the record (Sep 20 to Oct 4, 2026)
+
+The remembered story is partly backwards. Claude built most of its scroll
+capture and animation extraction tools (ux-crawl, ux-film, ux-modes,
+ux-scan, ux-recover, all in ux-engine) between 9/20 and 9/27 under Caleb's
+complaints ("your scraper is completely missing the svg animations", "We're
+at abt 1% accurate... Be smarter"), before any repo came up. The one repo he
+sent, JCodesMore/ai-website-cloner-template (commit 1392f143c in chewbacca,
+checked), is a 506-line SKILL.md with an empty scripts folder: process, no
+code. It shaped the clone-site skill. The tools that landed after it
+(ux-anim, which fits 7 easing models to script-driven motion, 831befa,
+9/27 00:54, checked; ux-gap; clone) use techniques the template doesn't
+contain.
+
+The biggest accuracy jump came from one line: "you know you have the ability
+to scrape their code, right?" (5634d52, 9/26, checked). After that the
+decisive facts (hero phase windows, a Rule 30 cellular automaton Claude had
+fit as a quadratic) came from reading Lemma's shipped JS chunks, not from
+measuring pixels. Layout scores went 29% to 68% of 209 axes; motion was
+never scored and the 85% target was never met.
+
+So the case study supports a narrower claim than "repos taught it": the
+agent did synthesize real, original measurement tools when pushed, but the
+step change came from a person pointing at a better source of ground truth.
+Generalization is thin: ux-crawl and ux-gap ran on other sites, the rest
+only on Lemma. Transcripts for 9/20 to 10/4 are gone; this is rebuilt from
+commit messages, memory notes and Codex sessions.
+
+For film, the analogue of "read the bundle" is reading the scene file
+instead of the pixels, which Nalana allows and the replica study never did
+for the reference (it had only video).
+
 ## What the spiderverse-replica study proved (Oct 2026)
 
 106 shots rebuilt in Blender, scored on 11 axes, judged pairwise. It got
@@ -100,5 +132,8 @@ diffs two snapshots against `--allow` globs. Tested in headless Nalana 2.0.0:
 moving one vertex of `Naomi_Head` reports only `objects/Naomi_Head/mesh` and
 passes; a light energy change plus a robe colour change reports
 `objects/Key/light` and `materials/RobeCloth` outside the allowed set and
-exits 1. Not covered yet: world nodes, shape keys, rig bones, render
+exits 1. Snapshots are stable across sessions: the scene saved in one
+Nalana run and reopened in a fresh one diffs empty, including a Boolean
+modifier that points at another object (the first version stored that
+pointer as a memory address and would have failed this). Not covered yet: world nodes, shape keys, rig bones, render
 settings, and a pixel diff of the render to back the scene diff.
