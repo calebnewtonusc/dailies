@@ -1,0 +1,4 @@
+ref/
+*.mkv
+*.mp4
+__pycache__/
