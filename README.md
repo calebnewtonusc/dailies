@@ -211,13 +211,15 @@ Everything we found that this can use or should feed into, with where it
 fits. Details in [FINDINGS.md](FINDINGS.md).
 
 - **Nalana's own eval** ([Nalanaio/Nalana-eval](https://github.com/Nalanaio/Nalana-eval)):
-  scores how well a model generates from a prompt ("make a red apple") with
-  op-by-op unit tests, constraint checks and an LLM judge, across models
-  with pass@k. It doesn't score revising an existing scene. The natural home
-  for this work is a revision suite there: start from a saved scene, give a
-  note, and use `scenediff` as the constraint that only the right parts
-  changed. Then every model Nalana compares also gets graded on taking a
-  note.
+  scores how well a model builds from a prompt ("make a red apple") with
+  constraint checks (counts, names, sizes, material color, topology) and an
+  LLM judge, across models with pass@k. Cases start from an empty scene or a
+  few primitives; it can't load a saved scene, and the model isn't shown
+  what's already there. Its "preserve the starting objects" check is
+  declared but its code is a bare `pass`. That's the exact check this repo
+  does for real, so the natural home for it is a revision suite there:
+  [NALANA-EVAL.md](NALANA-EVAL.md) lays it out in seven pieces with their
+  file names.
 - **Palmier Pro** (palmier-io/palmier-pro, open source AI video editor, GPL
   source up to v0.7.6): the editing side. Its MCP server (port 19789, about 50
   tools) can swap a re-rendered shot into a clip and keep its timing and

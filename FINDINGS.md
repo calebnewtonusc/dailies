@@ -42,14 +42,16 @@ MCP.
 
 ## Nalana already has an eval, for generation
 
-Nalanaio/Nalana-eval (public, last updated 2026-05-27): test cases in JSON,
-the model emits Blender ops, Blender runs them, and three tiers score the
-result: L1 op-by-op unit tests, L2 hard/topology/soft constraints, L3 an LLM
-judge for semantics and craft, compared across models with pass@k, reports
-per run plus CSV history. Every case starts from a prompt and an empty or
-fixed scene. None we saw starts from an approved scene and a note. That's
-the gap this repo fills, and the cleanest place to put it is as a revision
-suite there, with `scenediff` as an L2 constraint.
+Nalanaio/Nalana-eval (public, last updated 2026-05-27, read in full
+2026-12-14): test cases in JSON, the model emits Blender ops, headless
+Blender 4.2.3 runs them, and the result is scored by L2 constraints (counts,
+types, names, bounding boxes, material color, topology, soft metrics) and an
+L3 LLM judge on a screenshot, across models with pass@k. The README's L1
+(op-by-op comparison) has no code beyond a legacy schema. Cases start from
+an empty scene or primitive seeds; a saved `.blend` can't be loaded and the
+model isn't told what's in the scene. `preserve_seed_objects` is declared
+but its check is a bare `pass` (`evaluator.py:99-102`). No LICENSE file.
+Full plan for a revision suite: [NALANA-EVAL.md](NALANA-EVAL.md).
 
 ## The Lemma experiment, from the record (Sep 20 to Oct 4, 2026)
 
