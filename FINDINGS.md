@@ -30,7 +30,26 @@ effects; checked in `ToolExecutor+Clips.swift:574`), `create_timeline from=`
 (versioning), `manage_markers` with open/review/resolved status (an approval
 gate), `inspect_timeline` and `capture_frame` (see the composite). It imports
 mov/mp4 and stills, not EXR or image sequences, so Nalana renders go out as
-ProRes. Not installed on this Mac yet.
+ProRes. Agent edits share the app's undo history (one call, one undo step),
+and every edit returns a before/after receipt, but only for clip placement
+(track, start, length), not transforms, color, effects or keyframes. A
+`.palmier` project is a folder with plain `project.json`, so two saved cuts
+can be diffed outside the app; don't write it while the app is open. The
+13 skills in palmier-io/palmier-skills are instructions only. Requires macOS
+26 on Apple Silicon, so it can't run on the Mac this was built on (15.6.1).
+appergb/OpenTake is a cross-platform GPL fork (Rust, Tauri); not checked for
+MCP.
+
+## Nalana already has an eval, for generation
+
+Nalanaio/Nalana-eval (public, last updated 2026-05-27): test cases in JSON,
+the model emits Blender ops, Blender runs them, and three tiers score the
+result: L1 op-by-op unit tests, L2 hard/topology/soft constraints, L3 an LLM
+judge for semantics and craft, compared across models with pass@k, reports
+per run plus CSV history. Every case starts from a prompt and an empty or
+fixed scene. None we saw starts from an approved scene and a note. That's
+the gap this repo fills, and the cleanest place to put it is as a revision
+suite there, with `scenediff` as an L2 constraint.
 
 ## The Lemma experiment, from the record (Sep 20 to Oct 4, 2026)
 
@@ -98,6 +117,31 @@ measures holds on twos, linework or a color script and reproduces them in
 Blender. So: measure with code, not with a vision model looking at frames,
 validate every tool on synthetic ground truth, keep the scorer out of the
 agent's reach, and compare at equal compute.
+
+More specifics, all from the papers or their abstracts:
+
+- Darwin Gödel Machine (SWE-bench 20 to 50) removed the markers used to
+  detect its own hallucinated tool calls so it would pass the check. Any
+  check an agent can edit will get edited.
+- SkillWeaver: APIs one model learned by exploring websites helped a weaker
+  model (GPT-4o-mini 9.2 to 14.1 on WebArena). Voyager's skill library
+  helped AutoGPT. Tools that transfer to another agent are the strongest
+  evidence a tool is real.
+- Agent Workflow Memory: plain-text workflows did as well as code ones, and
+  when offered as callable actions they were used in only 18.5% of tasks.
+  Text notes are a serious rival to code.
+- PyVision: agents writing throwaway image tools helped on fine visual
+  questions (Claude 48.1 to 79.2 on VLMsAreBlind-mini), 83% of them crops,
+  none reused.
+- BVB (agents rebuilding real video as Blender scenes): best overall 70.07,
+  but the order things happen on screen survived only 16.1% of the time.
+- DynaCue: a statistical test on optical flow, freeze counts and frame
+  differences that tells timing and rhythm apart between groups of videos.
+  Closest prior work to `cadence.py`; it compares groups, it doesn't drive
+  a rebuild.
+- ASPIRE: agents doing system identification got valid models on 30 of 30
+  runs at about $1 to $3 each, and 9 of them made up reasons for their
+  choices.
 
 ## Tool 1: cadence.py (built and checked today)
 

@@ -205,6 +205,51 @@ What the run taught us:
   was meant to catch (world, exposure, compositor) are in the scene record,
   where they're exact.
 
+## Where this plugs in
+
+Everything we found that this can use or should feed into, with where it
+fits. Details in [FINDINGS.md](FINDINGS.md).
+
+- **Nalana's own eval** ([Nalanaio/Nalana-eval](https://github.com/Nalanaio/Nalana-eval)):
+  scores how well a model generates from a prompt ("make a red apple") with
+  op-by-op unit tests, constraint checks and an LLM judge, across models
+  with pass@k. It doesn't score revising an existing scene. The natural home
+  for this work is a revision suite there: start from a saved scene, give a
+  note, and use `scenediff` as the constraint that only the right parts
+  changed. Then every model Nalana compares also gets graded on taking a
+  note.
+- **Palmier Pro** (palmier-io/palmier-pro, open source AI video editor, GPL
+  source up to v0.7.6): the editing side. Its MCP server (port 19789, about 50
+  tools) can swap a re-rendered shot into a clip and keep its timing and
+  effects (`swap_clip_media`), copy a whole timeline as a version, and mark
+  clips open, in review, or resolved. It needs macOS 26 on Apple Silicon. A
+  cross-platform fork, appergb/OpenTake, exists; we haven't checked whether
+  it kept the MCP server. Its `.palmier` project is plain JSON, so cuts can
+  be diffed the same way scenes are.
+- **palmier-skills**: `character-pipeline` (one face across shots) and
+  `create-skill-from-timeline` (turn a finished edit into a replayable
+  recipe) are close to steps 3 and 7 below.
+- **tesserine/runa**: real stage enforcement for JSON artifacts, with
+  content hashes that re-run later steps when an earlier one changes. It
+  could sequence a whole shot (note, edit, gate report, render, cut) if each
+  step writes a small JSON record, which the gate already does.
+- **BMAD's creative record**: a `canon.md` that holds what's been decided
+  about characters and world. Locks here are the enforced version of that.
+- **AI-Scientist-v3**: a final judge the agent can't see or edit, with
+  hashes of the grading files. The same rule applies to `gate.py` when an
+  agent works in this repo.
+- **addyosmani/agent-skills**: a hook that hides marked code so the agent
+  can't edit it. The only "don't touch" mechanism we found elsewhere, text
+  only.
+- **ux-engine** (our earlier web-design version): `ux-morph` (point matching
+  plus Procrustes for shape transitions) and `ux-modes` (motion analysis that
+  finds how many independent movements a sequence really has) carry over to
+  animation. Its taste layer doesn't.
+- **spiderverse-replica** (our 106-shot film rebuild): camera solving from a
+  measured horizon, placing figures by screen position, the structure guard
+  that a texture can't fake, and the cut detector carry over. Its pairwise
+  judge needs fixing first (both orders were judged in one context).
+
 ## Baseline: same notes, no process
 
 `tools/baseline.py` gives Claude a plain prompt (the scene and the note, "write
