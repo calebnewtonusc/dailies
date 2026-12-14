@@ -297,13 +297,21 @@ cases with a known answer before its results are trusted.
    without the check, and against a detailed written brief. Count edits
    kept, thrown out, and how many of those calls a person agrees with. If
    the brief does as well, the check isn't needed for this step.
-3. **Keep approved work the same.** Lock an approved character or prop as a
-   recorded snapshot and check every later shot against it.
+3. **Keep approved work the same.** Today a lock means nothing moves. A real
+   character sheet is finer than that, as our film rebuild's sheet showed:
+   the costume colors are fixed (pinned as hex values per part), a shot may
+   still relight the character (a red rim, a cyan wash), and there's a list
+   of things the character must never have (no mask, no emblem). So a lock
+   should check costume base colors and shape against the sheet, allow the
+   light to change, and scan for the never-list.
 4. **Explore before choosing.** Check that early options actually differ in
    silhouette and proportion (measurable from the meshes), not five copies
-   of the same idea.
+   of the same idea, and that the chosen design differs from characters
+   already in the project.
 5. **Match the reference.** Cadence is done; next are line weight and
-   per-shot color, each with known-answer tests.
+   per-shot color, each with known-answer tests. Say what gets matched and
+   what doesn't: the rebuild matched framing, scale, gesture and light, and
+   kept its own costume.
 6. **Check the picture.** Render before and after and require the change to
    land in the region the note named.
 7. **Notes from the cut.** Palmier's `swap_clip_media` replaces a clip's
