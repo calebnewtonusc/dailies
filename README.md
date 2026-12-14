@@ -244,7 +244,8 @@ fits. Details in [FINDINGS.md](FINDINGS.md).
 - **ux-engine** (our earlier web-design version): `ux-morph` (point matching
   plus Procrustes for shape transitions) and `ux-modes` (motion analysis that
   finds how many independent movements a sequence really has) carry over to
-  animation. Its taste layer doesn't.
+  animation, and its taste rules stay behind because no test showed they
+  helped.
 - **spiderverse-replica** (our 106-shot film rebuild): camera solving from a
   measured horizon, placing figures by screen position, the structure guard
   that a texture can't fake, and the cut detector carry over. Its pairwise
