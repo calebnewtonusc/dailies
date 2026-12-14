@@ -4,11 +4,16 @@ Checks whether an AI is actually following a creative process, by looking
 at the 3D scene it produced instead of taking its word for it. Built on
 [Nalana](https://nalana.io).
 
-![before, clean edit kept, sloppy edit thrown out](examples/compare.png)
+```
+note: "give her a real jaw"
 
-One note, "give her a real jaw," applied two ways. The middle edit only
-touched the head, so it was kept. The right one also brightened the light
-and turned the robe pink, so it was thrown out and never saved.
+edit A   changed: objects/Hero_Head/mesh                         -> kept
+edit B   changed: objects/Hero_Head/mesh
+                  + objects/Key/light, materials/HeroCloth        -> thrown out, not saved
+```
+
+Edit B is the failure we kept hitting: it fixed the face, then brightened
+the key light "so the face reads" and recolored the costume "so she pops."
 
 ## The idea
 
@@ -170,9 +175,8 @@ Our own earlier attempts:
 ## First real run
 
 Five notes, Claude (Sonnet 5.5) writing every edit, same test scene, the
-Elder locked as approved. Left is before, right is after:
-
-![four accepted edits, before and after](examples/real_runs.png)
+Elder locked as approved. The test scene is plain blockout geometry on
+purpose; the edits were judged on what changed, not how it looks.
 
 - "give the hero a real jaw": declared `Hero_Head` only, changed only its
   mesh, kept. It passed every check and the jaw is a lumpy blob, which is
