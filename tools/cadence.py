@@ -92,7 +92,15 @@ def analyze(f):
     if len(f) < 8:
         return None
     d = tile_diffs(f)
-    cam_moving = [np.hypot(*s) > 0.15 for s in tile_diffs.shifts]
+    # 0.3 px: shot 16 of the reference jitters 0.02 to 0.15 px on a locked
+    # camera, which 0.15 read as a camera on twos.
+    mag = np.array([np.hypot(*s) for s in tile_diffs.shifts])
+    # A whole frame held still shows an exact zero shift; real steps between
+    # holds can be small (0.14 px in reference shot 24), so first look for
+    # the zero / nonzero alternation, then fall back to a 0.3 px threshold.
+    held = mag < 0.03
+    stepped = 0.3 < held.mean() < 0.75 and np.median(mag[~held]) > 0.1 if (~held).any() else False
+    cam_moving = list(~held) if stepped else list(mag > 0.3)
     cam = "still"
     if np.mean(cam_moving) > 0.2:
         cr = runs(cam_moving)

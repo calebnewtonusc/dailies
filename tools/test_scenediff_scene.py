@@ -23,7 +23,11 @@ bpy.context.object.name = "Key"
 
 import json  # noqa: E402
 
+# a modifier that points at another object, to check pointers snapshot stably
+mod = head.modifiers.new("Cut", "BOOLEAN")
+mod.object = bpy.data.objects["Naomi_Robe"]
 json.dump(scenediff.snapshot(), open(f"{out}/a.json", "w"))
+bpy.ops.wm.save_as_mainfile(filepath=f"{out}/a.blend")
 # allowed: reshape the face (move a vertex)
 head.data.vertices[0].co.z += 0.05
 json.dump(scenediff.snapshot(), open(f"{out}/b.json", "w"))

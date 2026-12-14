@@ -26,7 +26,10 @@ def make(path, step, pan=False):
         stdin=subprocess.PIPE,
     )
     for i in range(N):
-        off = int(i * pan) if pan else 0
+        if pan and pan < 0:  # camera itself stepped on twos, 1 px per step
+            off = (i // 2) * int(-pan)
+        else:
+            off = int(i * pan) if pan else 0
         f = bg[:, off: off + w].copy()
         k = (i // step) * step  # character pose index, held for `step` frames
         x = 40 + k * 4
@@ -51,7 +54,9 @@ def main():
              (3, 3, "threes", "ones"),
              # slow pan: about 0.6 px per frame at decode size, the case
              # integer alignment gets wrong
-             (2, 1.3, "twos", "ones"), (1, 1.3, "ones", "ones")]
+             (2, 1.3, "twos", "ones"), (1, 1.3, "ones", "ones"),
+             # whole frame stepped: camera moves 0.5 px (decoded) every 2nd frame
+             (2, -1, "twos", "twos")]
     ok = True
     for step, pan, want, want_cam in cases:
         r = run(step, pan)

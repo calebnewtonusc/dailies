@@ -26,6 +26,23 @@ def _h(data):
     return hashlib.sha1(json.dumps(data, sort_keys=True).encode()).hexdigest()[:12]
 
 
+def _props(struct):
+    """Stable values of an RNA struct's properties. Pointers become names, so
+    a snapshot doesn't carry memory addresses that change between sessions."""
+    out = []
+    for p in struct.bl_rna.properties:
+        if p.identifier in ("rna_type", "name") or p.type == "COLLECTION":
+            continue
+        v = getattr(struct, p.identifier, None)
+        if p.type == "POINTER":
+            out.append(getattr(v, "name", None) if v is not None else None)
+        elif p.type in ("FLOAT", "INT"):
+            out.append(_r(v))
+        else:
+            out.append(str(v))
+    return out
+
+
 def snapshot():
     import bpy  # only inside Blender
 
@@ -36,11 +53,7 @@ def snapshot():
         snap[f"{base}/parent"] = o.parent.name if o.parent else None
         snap[f"{base}/data"] = o.data.name if o.data else None
         snap[f"{base}/materials"] = [s.material.name if s.material else None for s in o.material_slots]
-        snap[f"{base}/modifiers"] = _h([
-            [m.name, m.type] + [_r(getattr(m, p.identifier)) if p.type in ("FLOAT", "INT") and not p.is_array else str(getattr(m, p.identifier, ""))
-                                 for p in m.bl_rna.properties if p.identifier not in ("rna_type", "name")]
-            for m in o.modifiers
-        ])
+        snap[f"{base}/modifiers"] = _h([[m.name, m.type] + _props(m) for m in o.modifiers])
         snap[f"{base}/visible"] = [o.hide_render, o.hide_viewport]
         if o.type == "MESH":
             me = o.data
@@ -73,7 +86,11 @@ def snapshot():
                 try:
                     ins.append([i.identifier, _r(dv)])
                 except (TypeError, ValueError):
-                    ins.append([i.identifier, str(dv)])
+                    ins.append([i.identifier, getattr(dv, "name", str(dv))])
+            # image textures and other node settings live outside inputs
+            img = getattr(n, "image", None)
+            if img is not None:
+                ins.append(["image", img.name, img.filepath])
             nodes.append([n.name, n.bl_idname, ins])
         links = sorted([l.from_node.name, l.from_socket.identifier, l.to_node.name, l.to_socket.identifier]
                        for l in m.node_tree.links)

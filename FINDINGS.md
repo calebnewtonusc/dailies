@@ -76,8 +76,21 @@ fast and a slow pan). The first version failed the slow pan case: integer
 alignment made held poses read as moving. On the 106 reference shots: 48
 twos, 44 ones, 7 static, 5 fours+, 2 too short. Spot check by eye: shot 8
 (Miles on the ledge), poses repeat in pairs across 8 frames, as the tool
-says. Not yet checked by eye: the 30 shots where the camera reads as on
-twos, which are either stepped camera moves or slow-pan jitter.
+says.
+
+Camera rate is the weak part. Printing the per-frame camera shift showed two
+different things the first version lumped together as "camera on twos":
+shots 5 and 24 have an exact zero shift on every other frame (the whole
+frame is held, which is real stepping), while shot 16 jitters 0.02 to 0.15 px
+on a locked camera (noise). Raising the moving threshold from 0.15 to 0.3 px
+fixed shot 16's opening but now calls shot 24 still, because its real steps
+are only 0.14 to 0.48 px. Counts after the change: camera still 45, ones 29,
+twos 28. Fixed by detecting exact-zero held frames first and only then
+falling back to the threshold; a synthetic camera stepped on twos was added
+to the tests (8 of 8 pass). Rechecked by hand: shot 5 twos, shot 24 twos,
+shot 8 still, all matching the printed shifts. Shot 16 (15.6 s, several
+moves) reads twos for the whole shot; its opening is jitter, its later moves
+unchecked, so per-shot verdicts hide changes inside long shots.
 
 ## Tool 2: scenediff.py (built and checked today)
 
