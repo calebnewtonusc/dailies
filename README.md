@@ -1,14 +1,22 @@
-# spiderverse-lab
+# ai-animation-studio
 
 An AI animation studio is only real if the AI follows the creative process
-instead of just describing it. I went looking for one that does and couldn't
-find it. This repo is the first working piece of one, built on
-[Nalana](https://nalana.io), with a revision gate that runs in Nalana today.
+instead of just describing it. A real studio runs on notes, approvals,
+locked assets, dailies and controlled revisions. Current AI knows all of
+that and does none of it reliably. I went looking for a studio that makes
+the AI actually work that way and couldn't find one. This repo is the first
+working piece of one, built on [Nalana](https://nalana.io), with a revision
+gate that runs in Nalana today.
+
+It isn't tied to a style or a film. Our test case was a Spider-Verse-style
+look because it's among the hardest: 3D characters, hand-drawn line,
+animation on twos, mixed media. The same process applies to any animated
+project.
 
 ## The problem, from our own attempts
 
-We spent weeks trying to get AI to make Spider-Verse-style frames. The same
-failure kept coming back:
+We spent weeks trying to get AI to make stylized animated frames, mostly in
+a Spider-Verse look. The same failure kept coming back:
 
 - It writes a sharp critique ("the face geometry is generic, isolate the
   character, do one grayscale sculpt") and then the next output ignores it
