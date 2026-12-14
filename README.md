@@ -25,6 +25,31 @@ the next try, again and again. The question this repo works on is what it
 takes to make the steps actually happen, and the answer we're testing is a
 check, in code, on the real artifact at each step.
 
+Two things we don't assume. First, that code is needed at all: a long,
+specific brief got us our best frame, so every check has to beat a strong
+prompt and existing skills in a fair test ([EXPERIMENTS.md](EXPERIMENTS.md)).
+Second, that people write every check: when we rebuilt a website in
+September, the agent built its own measuring tools as it hit things it
+couldn't see. The open question is whether an agent can do that for
+animation, building a tool when it lacks a way to check its work, proving
+the tool on cases with a known answer, then reusing it.
+
+## Three kinds of checks
+
+- **Facts code can check every time.** The edit stayed inside the note. The
+  approved character's mesh didn't change. The render is newer than the
+  scene. These block.
+- **Project rules that need setup.** This shot uses the dusk color script.
+  The camera follows the approved blocking. Character proportions match the
+  sheet. Some can be checked from the scene, some need a render and a
+  measure that passed known-answer tests.
+- **Taste.** Is the performance believable, does the frame say the right
+  thing. People decide these, blind. A model can give an opinion, but a
+  passing score here is never treated as proof.
+
+A shot can pass every check and still be bad. The checks stop known
+failures; they don't make a shot good.
+
 ## What exists, and how far each goes
 
 The repos below were read at the code level, the papers in full unless
@@ -167,6 +192,8 @@ cases with a known answer before its results are trusted.
 
 ## Also in here
 
+- [EXPERIMENTS.md](EXPERIMENTS.md): the fair tests: default agent, detailed
+  brief, existing skills, brief plus checks, and agent-built tools.
 - [LESSONS.md](LESSONS.md): the failures this is built on, in order.
 - [FINDINGS.md](FINDINGS.md): the research, with file paths and numbers.
 

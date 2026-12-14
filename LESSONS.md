@@ -14,6 +14,12 @@ then made the same board on the next several tries.
 Cause: nothing held it to its own note. Each generation was a fresh roll
 with the note as one more prompt line.
 
+The frames kept coming back with the same tells: generic heroic faces that
+all looked alike, flat digital painting, low-poly-looking faces, halftone and
+crosshatching over everything, heavy grain, orange-and-purple lighting,
+golden halos, collage pieces with no reason to be there, poster layouts. The
+AI could name most of these in its own review.
+
 What helped: a long, technically specific shot brief (facial planes, hair
 volumes, where linework goes, what gets rejected) produced a much better
 frame. So prompting does matter, and any tool here has to beat a good brief
@@ -89,7 +95,18 @@ and so did printing the raw numbers for a shot and looking. It now passes 8
 of 8 and matches the four shots checked by eye. Every perception tool here
 gets a known-answer test before its numbers are trusted.
 
-## 8. Don't build the cathedral first
+## 8. The agent can build tools, a person still points the way
+
+In the September website rebuild, the agent wrote its own capture and
+measuring tools (scroll recording, easing curve fitting, layout comparison)
+while being told what it kept missing ("We're at abt 1% accurate... Be
+smarter"). The repo Caleb shared then had no code in it, only a process.
+The big jump came from his one line about reading the site's own code. So
+agents can extend their own toolkit, and the useful human input was where
+to look, not how to code it. Most of those tools only ever ran on that one
+site.
+
+## 9. Don't build the cathedral first
 
 An earlier plan grew into a universal methodology runtime, 100+ virtual
 studio roles and a dashboard before anything had been rendered. None of it
