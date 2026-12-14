@@ -1,6 +1,9 @@
-# ai-animation-studio
+# Dailies
 
-An AI animation studio is only real if the AI follows the creative process
+The AI takes the note and leaves everything else alone.
+
+In a studio, dailies is where the director watches the day's shots and gives
+notes. An AI animation studio is only real if the AI follows the creative process
 instead of just describing it. A real studio runs on notes, approvals,
 locked assets, dailies and controlled revisions. Current AI knows all of
 that and does none of it reliably. I went looking for a studio that makes
