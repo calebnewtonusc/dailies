@@ -182,6 +182,18 @@ def script_problems(path):
         if isinstance(node, (ast.Import, ast.ImportFrom)):
             mods = [n.name for n in node.names] if isinstance(node, ast.Import) else [node.module or ""]
             bad += [f"import {m}" for m in mods if m.split(".")[0] not in SAFE_IMPORTS]
+            if any(n.asname for n in node.names):
+                bad.append("import ... as (aliasing)")
+            if isinstance(node, ast.ImportFrom) and (node.module or "").startswith("bpy"):
+                bad.append("from bpy import (aliasing)")
+        elif isinstance(node, ast.Attribute) and node.attr.startswith("_"):
+            bad.append(f"touches {node.attr}")
+        elif isinstance(node, (ast.Assign, ast.AnnAssign, ast.NamedExpr)):
+            v = node.value
+            d = _dotted(v) if isinstance(v, (ast.Attribute, ast.Name)) else None
+            if d and (d in SAFE_IMPORTS or d in ("bpy.ops", "bpy.data", "bpy.context",
+                                                  "bpy.types", "bpy.props")):
+                bad.append(f"assigns {d} to a name (aliasing)")
         elif isinstance(node, ast.Name) and node.id in BANNED_NAMES:
             bad.append(f"uses {node.id}")
         elif isinstance(node, ast.Name) and node.id.startswith("__") and node.id != "__name__":

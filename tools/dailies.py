@@ -74,9 +74,15 @@ def ask(prompt, model):
     return json.loads(blocks[-1])
 
 
-def nalana(scene, *gate_args):
-    r = subprocess.run([NALANA, "-b", scene, "--python", os.path.join(HERE, "gate.py"),
-                        "--", *gate_args], capture_output=True, text=True, timeout=900)
+def nalana(scene, *gate_args, write_dir=None):
+    """Run the gate in headless Nalana. With write_dir, inside the macOS
+    sandbox (tools/sandbox.sb): no network, writes only to write_dir and
+    temp space. Model-written edits always run this way."""
+    cmd = [NALANA, "-b", scene, "--python", os.path.join(HERE, "gate.py"), "--", *gate_args]
+    if write_dir and sys.platform == "darwin":
+        cmd = ["sandbox-exec", "-f", os.path.join(HERE, "sandbox.sb"),
+               "-D", f"ATTEMPT_DIR={os.path.realpath(write_dir)}", *cmd]
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
     return r.returncode, r.stdout + r.stderr
 
 
@@ -162,7 +168,7 @@ def main():
                          "--nonce", nonce]
             if a.locks:
                 gate_args += ["--locks", a.locks]
-            code, log = nalana(a.scene, *gate_args)
+            code, log = nalana(a.scene, *gate_args, write_dir=d)
             open(os.path.join(d, "nalana.log"), "w").write(log)
             report_path = os.path.splitext(out)[0] + ".gate.json"
             try:

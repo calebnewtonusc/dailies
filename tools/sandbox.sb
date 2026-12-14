@@ -1,0 +1,14 @@
+(version 1)
+; macOS sandbox for running Nalana on model-written edits.
+; No network. Writes only to the attempt folder and temp space.
+; ATTEMPT_DIR is passed with sandbox-exec -D ATTEMPT_DIR=...
+(allow default)
+(deny network*)
+(deny process-exec (with no-report))
+(allow process-exec (subpath "/Applications/Nalana.app"))
+(deny file-write*)
+(allow file-write*
+  (subpath (param "ATTEMPT_DIR"))
+  (subpath "/private/tmp")
+  (subpath "/private/var/folders")
+  (literal "/dev/null"))
