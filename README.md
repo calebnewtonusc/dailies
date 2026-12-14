@@ -2,19 +2,40 @@
 
 The AI takes the note and leaves everything else alone.
 
-In a studio, dailies is where the director watches the day's shots and gives
-notes. An AI animation studio is only real if the AI follows the creative process
-instead of just describing it. A real studio runs on notes, approvals,
-locked assets, dailies and controlled revisions. Current AI knows all of
-that and does none of it reliably. I went looking for a studio that makes
-the AI actually work that way and couldn't find one. This repo is the first
-working piece of one, built on [Nalana](https://nalana.io), with a revision
-gate that runs in Nalana today.
+In a studio, dailies is the meeting where the director looks at the day's
+shots and gives notes. Then the artist changes what the note asked for and
+nothing else.
 
-It isn't tied to a style or a film. Our test case was a Spider-Verse-style
-look because it's among the hardest: 3D characters, hand-drawn line,
-animation on twos, mixed media. The same process applies to any animated
-project.
+AI can't do that second part yet. It can write a good note about its own
+work, then ignore the note on the next try, or fix the thing and change
+three other things too. I looked for a tool that makes the AI stick to the
+note and couldn't find one, so this is a first version. It works on scenes
+in [Nalana](https://nalana.io) (a Blender-based 3D app with an AI agent
+built in).
+
+It isn't tied to one look. We tested on Spider-Verse-style shots because
+they're hard, but the problem shows up in any animated project.
+
+## What's new here and what isn't
+
+New, as far as we could find:
+
+- Checking an AI's edit to a 3D scene against what the note allowed, and
+  throwing the edit out if it touched anything else. We read 9 related
+  projects' code. The closest ones only check clip positions in a video
+  timeline (Palmier) or JSON files (runa). None look inside a 3D scene.
+- Measuring how many frames each pose is held in reference footage (on ones,
+  twos or threes), with tests against clips where the answer is known. We
+  didn't find a paper or tool that does this to help an AI copy a style.
+
+Not new:
+
+- Comparing two versions of a file. Version control does that.
+- AI agents that write, critique and redo their work. Lots of projects do.
+- Driving Blender from code. Nalana and Blender already allow it.
+
+The new part is putting those together so the AI's edit gets checked
+against the director's note before it's kept.
 
 ## The problem, from our own attempts
 
@@ -35,20 +56,21 @@ A director's whole job is notes and revisions: change this, keep everything
 else. Image generators can't do that because every output is a fresh roll.
 Nalana can, because a scene is a file you can read and diff.
 
-## The one rule this repo enforces
+## How it works
 
-**A note says what may change. Anything else that changes gets the edit
-rejected.**
+A note says what may change. If anything else changes, the edit is thrown
+out.
 
 ```
 Nalana -b scene.blend --python tools/gate.py -- \
   --edit some_edit.py --allow 'objects/Hero_Head/*' --out revised.blend
 ```
 
-The gate snapshots the scene, runs the edit (code an agent wrote, a Nalana
-agent turn, anything), snapshots again, and diffs objects, meshes,
-materials, modifiers, animation, lights, camera and scene settings. In
-bounds: saved. Out of bounds: nothing saved, and it names what moved.
+It records the scene, runs the edit (code an AI wrote, a person's script,
+anything), records the scene again and compares the two: every object's
+shape and position, materials, modifiers, animation keys, lights, camera and
+scene settings. If only allowed things changed, it saves. If not, it saves
+nothing and lists what changed that shouldn't have.
 
 Real run in Nalana 2.0.0 (`examples/demo.sh`), same note both times, "give
 the hero a real jaw":
@@ -64,19 +86,21 @@ she pops".
 
 ## What's in here
 
-- `tools/gate.py`: the revision gate above.
-- `tools/scenediff.py`: the snapshot and diff underneath it. Stable across
-  sessions (a scene saved and reopened diffs empty).
+- `tools/gate.py`: runs an edit and keeps it only if it stayed inside the
+  note.
+- `tools/scenediff.py`: records a scene and compares two recordings. A scene
+  saved, closed and reopened compares as unchanged.
 - `tools/cadence.py`: reads reference footage and says, per shot, whether the
   animation is on ones, twos or threes and what the camera is doing. On the
   106-shot Spider-Verse reel: 48 shots on twos, 44 on ones. Checked by eye
   on four shots, and against 8 synthetic clips with known answers
-  (`tools/test_cadence.py`). Style gets measured by code, not guessed by a
-  vision model.
+  (`tools/test_cadence.py`). Code measures this better than an AI looking
+  at frames.
 - `examples/`: a two-character test scene, a clean edit, a sloppy edit, and
   the demo script.
-- `FINDINGS.md`: the research behind all this. Prior art read at the code
-  level, Palmier's agent interface, and what the papers say.
+- `FINDINGS.md`: what we checked: other projects' code, how Palmier (an AI
+  video editor) can be controlled by an agent, and what research papers
+  found.
 - `LESSONS.md`: what went wrong in our attempts and what each failure
   taught us.
 
@@ -89,28 +113,26 @@ uv run --with numpy python tools/test_cadence.py
 
 ## What to build next, in order
 
-1. **Put the gate inside Nalana's own agent.** Each agent turn declares what
-   it's allowed to touch, and the turn gets rolled back if it touches more.
-   That turns "the AI said it only fixed the face" into something checked.
-2. **A pixel check behind the scene check.** Render the shot before and
-   after and require the change to land inside the declared region (the
-   face's screen mask). That catches anything the scene diff can't see,
-   like world settings or compositor nodes.
-3. **The experiment that decides whether any of this matters.** One shot,
-   one note, three ways: a plain prompt, a detailed brief, and the brief
-   plus the gate. Run each 5 times and judge blind. If the brief ties the
-   gate, ship the brief and drop the code.
-4. **Character continuity.** Lock an approved character as a set of allowed
-   paths and check every shot it appears in against it.
-5. **Editing in Palmier.** Palmier Pro has an MCP server; its
-   `swap_clip_media` drops a re-render into the timeline and keeps the
-   timing. Notes can then flow from the cut back into Nalana and forward
-   again.
+1. **Put the check inside Nalana's own AI.** Before each change, the AI says
+   what it's going to touch. If it touches more, the change is undone. Then
+   "I only fixed the face" is something you can verify.
+2. **Check the picture too.** Render before and after and make sure the
+   picture only changed where the note was (the face). That catches things
+   the scene check can't see.
+3. **Find out if any of this beats a good prompt.** One shot, one note, three
+   ways: a plain prompt, a detailed written brief, and the brief plus the
+   check. Run each 5 times and have someone judge without knowing which is
+   which. If the brief does as well, use the brief and skip the code.
+4. **Keep characters the same across shots.** Once a character is approved,
+   lock it and check every shot it's in.
+5. **Connect to Palmier for editing.** Palmier can swap a new render into the
+   edit and keep its timing, so a note given while watching the cut can go
+   back to Nalana and the fix comes back into the cut.
 
 ## What not to build
 
-No 100-agent studio org chart, no methodology framework, no dashboard.
-Every piece here exists because a specific failure happened. Add the next
-piece when the next failure shows up.
+No giant org chart of AI agents, no big framework, no dashboard. Each piece
+here exists because of a failure we actually hit. Add the next piece when
+the next failure shows up.
 
 All glory to God! ✝️❤️
