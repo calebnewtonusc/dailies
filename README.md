@@ -1,98 +1,173 @@
 # Dailies
 
-The AI takes the note and leaves everything else alone.
+Checks whether an AI is actually following a creative process, by looking
+at the 3D scene it produced instead of taking its word for it. Built on
+[Nalana](https://nalana.io).
 
 ![before, clean edit kept, sloppy edit thrown out](examples/compare.png)
 
-Same note both times: "give her a real jaw." The middle edit only touched
-the head, so it was kept. The right one also brightened the light and turned
-the robe pink, so it was thrown out, and the scene file was never saved.
+One note, "give her a real jaw," applied two ways. The middle edit only
+touched the head, so it was kept. The right one also brightened the light
+and turned the robe pink, so it was thrown out and never saved.
 
-## Why this matters for Nalana
+## The idea
 
-The worst thing an AI can do to an artist is break work they already
-approved. You ask for one fix, and the lighting, the costume or the camera
-moves too. When that happens a few times, people stop trusting the agent
-with anything that matters.
+A studio's process is a series of steps, and each one has a check that a
+person does: explore several options before picking one, get approval,
+revise only what the note asked for, keep approved characters the same,
+match the reference's timing and color. In a studio, dailies is the meeting
+where those checks happen.
 
-Image and video generators can't promise "only this changed," because every
-output is a new roll. Nalana can, because a scene is a file. Dailies records
-the scene before and after an edit and checks every change against what the
-note allowed. That gives Nalana's agent something prompt-only tools can't
-offer: "I only touched the face," and you can check it.
+AI agents can describe every one of these steps. In our attempts they
+didn't follow them: the AI wrote a correct note about its own frame
+("isolate the character, do one grayscale sculpt") and then ignored it on
+the next try, again and again. The question this repo works on is what it
+takes to make the steps actually happen, and the answer we're testing is a
+check, in code, on the real artifact at each step.
 
-In a studio, dailies is the meeting where the director gives notes and the
-artist changes exactly what was asked. That's the behavior this is after.
+## What exists, and how far each goes
 
-## How it works
+The repos below were read at the code level, the papers in full unless
+marked; details and file paths are in [FINDINGS.md](FINDINGS.md).
 
-```
-Nalana -b scene.blend --python tools/gate.py -- \
-  --edit some_edit.py --allow 'objects/Hero_Head/*' --out revised.blend
-```
+Process written as instructions:
 
-1. Record the scene: every object's shape and position, materials,
-   modifiers, animation keys, lights, camera, scene settings.
-2. Run the edit.
-3. Record it again and compare.
-4. If every change is inside `--allow`, save. If not, save nothing and list
-   what changed that shouldn't have.
+- **obra/superpowers** (15 skills) and **BMAD-METHOD** (32 skills, persona
+  workflows): process lives in markdown. A session hook injects it;
+  BMAD's linters advise but never block. Nothing checks that a step
+  happened.
+- **addyosmani/agent-skills**: same, plus two pieces of real code: tests
+  that a skill triggers on the right prompts, and a hook that hides marked
+  code regions so the agent can't edit them. That hook is the only "don't
+  touch this" mechanism we found, and it works on text files only.
+- **Agent Skills spec**: a packaging format; its validator checks
+  frontmatter only.
 
-A scene saved, closed and reopened compares as unchanged, so false alarms
-from reloading don't happen. Run the demo yourself: `examples/demo.sh`.
+Process enforced in code:
 
-## What's real and what isn't yet
+- **tesserine/runa**: the strongest one. Before a step it checks required
+  artifacts exist and validate; after, that declared outputs exist; outputs
+  can only be written through schema-checked tools; content hashes trigger
+  reruns when inputs change (`libagent/src/enforcement.rs`). But every
+  artifact is a JSON document, and it checks shape, not whether the work is
+  any good. It can't look inside a 3D scene or an image.
+- **SakanaAI/AI-Scientist-v3**: a final evaluator the agent can't see or
+  edit, and hashes of the grader files so tampering is caught. Built for
+  research code, not media.
+- **Anthropic's long-running app setup** and **Cognition's Devin testing**:
+  a separate evaluator works the real app (Anthropic drives it with
+  Playwright against criteria agreed before each sprint; Devin writes
+  expected results before each action and records video). Both are about
+  software, and Anthropic reports the evaluator was too lenient until tuned
+  against human calls.
 
-Real: the check works in Nalana 2.0.0 and catches the kind of drift above.
+Agents working on 3D and video:
 
-Not yet shown:
+- **BlenderAlchemy**, **SceneCraft** (abstracts only): edit, render, have
+  a vision model compare, repeat. **BlenderGym** measured how good that judge is: the best
+  vision model agreed with humans 0.66 of the time on Blender edits, where
+  humans agreed with each other 0.79. **BVB** (agents rebuilding real video
+  as Blender scenes) kept the order of on-screen events 16% of the time.
+  The judge is the weak link in all of them.
+- **Palmier Pro** (AI video editor, GPL source to v0.7.6): 50 MCP tools.
+  Each edit returns a before/after receipt, but only for clip position,
+  start and length, not effects, color or keyframes. Has review markers
+  (open, review, resolved) that work as an approval step.
 
-- The two edits in the demo are scripts we wrote to copy the drift we kept
-  hitting in our own AI image attempts. We haven't measured how often
-  Nalana's own agent drifts like this.
-- Someone has to write the `--allow` list today. The AI should write it
-  itself from the note before it edits.
-- It doesn't check shape keys, rigs, UVs, world or compositor settings yet,
-  or the rendered pixels.
+Agents building their own tools (LATM, Voyager, SkillWeaver, CRAFT, ADAS,
+Darwin Gödel Machine): it works when there's an automatic way to check the
+tool, like unit tests or a score. Gains shrink a lot when compute is
+matched (TroVE's drops to about 1%), and reuse is rarer than claimed. The
+Darwin Gödel Machine removed the markers used to detect its own
+hallucinations so it would pass.
 
-## The first thing worth doing
+Our own earlier attempts:
 
-Run it on Nalana's agent. Take 20 real notes from real projects, let the
-agent make each edit, and have it declare up front what it plans to touch.
-Gate every edit and fill in one table: how many were kept, how many were
-thrown out, and how many of those calls were right. If the agent almost
-never drifts, this isn't needed. If it drifts a lot, that table is the
-reason to build it in.
+- **A 106-shot Blender rebuild** of a Spider-Verse reel, scored on 11
+  measured axes (palette, value, edges, texture, layout) with a pairwise
+  judge. It got layout right and never got the look. An unattended loop
+  learned that a hatching overlay raised the score even on shots whose
+  characters had left the frame. The "blind" judge judged both orders in
+  one context.
+- **ux-engine** (same idea for web design): real render checks and motion
+  math, but the "taste" layer turned out to be text injected into the
+  prompt, and no experiment showed better designs.
 
-After that:
+## Where the gap is
 
-1. Build the check into the agent loop, so a drifting edit gets undone
-   automatically and the agent tries again inside the lines.
-2. Check the render too: before and after, the picture should only change
-   where the note points.
-3. Lock approved characters and props so later shots can't quietly change
-   them.
+1. Process is enforced for text and JSON (runa) or written as instructions
+   (everything else). Nothing checks a creative step on the 3D artifact
+   itself: that a revision stayed inside its note, that an approved
+   character didn't change, that several options were really explored.
+2. The checks that do exist for visual work are vision models judging
+   renders, which disagree with people a third of the time, or image
+   statistics, which an agent learns to game.
+3. What a scene file can tell you directly goes unused. Nalana's scene
+   says exactly which object, vertex, material or key changed. None of the
+   3D agent work above reads it to check process; they all judge pixels.
+4. Tool-building agents only work where a reliable check exists. Creative
+   work mostly has none, so the checks are the missing piece.
 
-## What's new and what isn't
+## What's built
 
-The diff itself is simple; the code is about 200 lines. What we couldn't
-find anywhere, in the 9 related projects we read, is an AI edit to a 3D
-scene being checked against the note and thrown out if it went past it.
-The closest ones check clip positions in a video edit (Palmier) or JSON
-files (runa). Comparing file versions, AI agents that redo their own work,
-and scripting Blender all exist already.
+- `tools/gate.py` (gap 1 and 3): runs an edit and keeps it only if every
+  change is inside the note's allowed list. It records and compares every
+  object's shape and position, materials (node values and links),
+  modifiers, animation keys, lights, camera and scene settings. A scene
+  saved, closed and reopened compares as unchanged. Demo:
+  `examples/demo.sh`, real output in Nalana 2.0.0:
+
+  ```
+  clean edit   changed: objects/Hero_Head/mesh                    -> kept
+  sloppy edit  changed: + objects/Key/light, materials/HeroCloth  -> thrown out
+  ```
+
+- `tools/cadence.py` (gap 2): measures a reference style with code instead
+  of a vision model. Reads footage and finds, per shot, how many frames
+  each pose is held (on ones, twos, threes) after cancelling camera motion
+  to a fraction of a pixel. Passes 8 test clips with known answers; on the
+  106-shot reel it found 48 shots on twos and 44 on ones, and matched the 4
+  shots we checked by eye. Its first version failed on slow pans, which the
+  test clips caught.
+
+## Not shown yet
+
+- The demo's two edits are scripts we wrote to copy the drift we saw in AI
+  image work. We haven't measured how often Nalana's agent drifts.
+- A person writes the allowed list today. The agent should write it from
+  the note before editing, and that step can fail on its own.
+- Not checked yet: shape keys, rigs, UVs, world and compositor settings,
+  and the rendered pixels.
+- Whether any of this beats a well-written prompt. That's the experiment
+  below.
+
+## Next, by process step
+
+Each step gets one check on the artifact, and each check gets tested on
+cases with a known answer before its results are trusted.
+
+1. **Revise to the note** (built). Next: the agent writes its own allowed
+   list, and an edit that goes outside it is undone and retried.
+2. **Measure the drift.** Real notes through Nalana's agent, with and
+   without the check, and against a detailed written brief. Count edits
+   kept, thrown out, and how many of those calls a person agrees with. If
+   the brief does as well, the check isn't needed for this step.
+3. **Keep approved work the same.** Lock an approved character or prop as a
+   recorded snapshot and check every later shot against it.
+4. **Explore before choosing.** Check that early options actually differ in
+   silhouette and proportion (measurable from the meshes), not five copies
+   of the same idea.
+5. **Match the reference.** Cadence is done; next are line weight and
+   per-shot color, each with known-answer tests.
+6. **Check the picture.** Render before and after and require the change to
+   land in the region the note named.
+7. **Notes from the cut.** Palmier's `swap_clip_media` replaces a clip's
+   footage and keeps its timing, so a note given while watching the edit
+   can go back to Nalana and the fix comes back into the cut.
 
 ## Also in here
 
-- `LESSONS.md`: the failures that led here, from weeks of trying to get AI
-  to make stylized animated shots: the AI writing the right note and then
-  ignoring it, gaming its own score, and a "blind" judge that could see
-  which render was which.
-- `FINDINGS.md`: what we checked, including how Palmier (an AI video
-  editor) can be driven by an agent, which is the natural next step for
-  notes given while watching a cut.
-- `tools/cadence.py`: a side tool that reads reference footage and says
-  whether each shot is animated on ones, twos or threes, tested against
-  clips with known answers.
+- [LESSONS.md](LESSONS.md): the failures this is built on, in order.
+- [FINDINGS.md](FINDINGS.md): the research, with file paths and numbers.
 
 All glory to God! ✝️❤️
